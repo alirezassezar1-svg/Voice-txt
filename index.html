@@ -148,6 +148,10 @@ body{
 .card{padding:14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel);
   display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .card label{font-size:12.5px;color:var(--muted)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card-title{font-weight:700;font-size:14px;color:var(--text)}
+.status-box{font-size:12px;line-height:1.7;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2);
+  border:1px solid var(--line);color:var(--muted);word-break:break-word}
 
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);
   display:grid;place-items:center;z-index:50;padding:16px}
@@ -234,7 +238,7 @@ body{
               <div class="audio-bar" id="audioBar" hidden>
                 <audio id="audioPlayer" controls></audio>
                 <div class="row wrap">
-                  <button class="btn primary" id="btnRetranscribe">🎯 رونویسی مجدد (Whisper)</button>
+                  <button class="btn primary" id="btnRetranscribe">🎯 رونویسی مجدد</button>
                   <span class="status" id="transcribeStatus"></span>
                 </div>
               </div>
@@ -251,7 +255,7 @@ body{
               </div>
 
               <div class="tab-body" id="tab-summary" hidden>
-                <div class="row">
+                <div class="row wrap">
                   <select id="summaryTemplate" class="input">
                     <option value="short">خلاصه کوتاه</option>
                     <option value="meeting">خلاصه جلسه</option>
@@ -285,40 +289,79 @@ body{
 
       <section id="view-settings" class="view" hidden>
         <div class="page">
-          <h2>تنظیمات</h2>
+          <h2>تنظیمات موتورهای هوش مصنوعی</h2>
 
+          <!-- Whisper / Speech to text -->
           <div class="card">
-            <label>زبان تشخیص گفتار مرورگر</label>
-            <select id="setLang" class="input">
-              <option value="fa-IR">فارسی</option>
-              <option value="en-US">English</option>
+            <div class="card-head">
+              <span class="card-title">🎙️ ۱) رونویسی صدا (Whisper)</span>
+              <button class="btn" id="btnTestWhisper">تست مدل مرورگر</button>
+            </div>
+            <label>موتور رونویسی</label>
+            <select id="setTranscribeMode" class="input">
+              <option value="browser">فقط مدل مرورگر (آفلاین/بدون سرور)</option>
+              <option value="auto">خودکار: سرور Whisper → در صورت خطا مدل مرورگر</option>
+              <option value="server">فقط سرور Whisper</option>
             </select>
 
             <label>مدل Whisper در مرورگر (Transformers.js)</label>
             <select id="setWhisperModel" class="input">
-              <option value="Xenova/whisper-tiny">whisper-tiny (سریع‌ترین، مناسب موبایل)</option>
-              <option value="Xenova/whisper-base">whisper-base (تعادل سرعت و دقت)</option>
-              <option value="Xenova/whisper-small">whisper-small (دقیق‌تر، سنگین‌تر)</option>
+              <option value="Xenova/whisper-tiny">whisper-tiny (سریع، مناسب تست)</option>
+              <option value="Xenova/whisper-base">whisper-base (پیشنهادی موبایل)</option>
+              <option value="Xenova/whisper-small">whisper-small (دقیق‌تر، سنگین برای موبایل)</option>
             </select>
-            <div class="hint">بار اول مدل از CDN دانلود و در مرورگر کش می‌شود؛ به اینترنت نیاز دارد.</div>
+            <div class="status-box" id="statusWhisper">آماده تست</div>
 
-            <label>آدرس سرور Whisper (اختیاری، جایگزین محلی)</label>
+            <label>آدرس سرور Whisper (اختیاری)</label>
             <input id="setTranscribe" class="input" placeholder="http://localhost:8000/api/transcribe" />
+            <div class="hint">اگر روی گوشی هستید و سرور روی کامپیوتر است، localhost کار نمی‌کند؛ باید IP کامپیوتر در وای‌فای یا آدرس تونل HTTPS وارد شود.</div>
           </div>
 
+          <!-- Ollama -->
           <div class="card">
+            <div class="card-head">
+              <span class="card-title">🧠 ۲) Ollama (مدل محلی خلاصه‌سازی)</span>
+              <button class="btn" id="btnTestOllama">تست اتصال Ollama</button>
+            </div>
             <label>آدرس Ollama</label>
             <input id="setOllama" class="input" placeholder="http://localhost:11434" />
             <label>مدل Ollama</label>
             <input id="setOllamaModel" class="input" placeholder="qwen2.5:7b" />
-            <label>OpenAI API Key (اختیاری)</label>
-            <input id="setOpenaiKey" class="input" type="password" placeholder="sk-..." />
-            <label>مدل OpenAI</label>
-            <input id="setOpenaiModel" class="input" placeholder="gpt-4o-mini" />
+            <div class="status-box" id="statusOllama">آماده تست — برای فعال‌سازی روی کامپیوتر دستور <code>OLLAMA_ORIGINS="*" ollama serve</code> را اجرا کنید و مدل را pull کنید.</div>
           </div>
 
-          <div class="row">
+          <!-- OpenAI / GPT -->
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">🤖 ۳) GPT / OpenAI-Compatible</span>
+              <button class="btn" id="btnTestGpt">تست اتصال GPT</button>
+            </div>
+            <label>Base URL (OpenAI یا سازگار: DeepSeek/OpenRouter)</label>
+            <input id="setOpenaiBase" class="input" placeholder="https://api.openai.com/v1" />
+            <label>API Key</label>
+            <input id="setOpenaiKey" class="input" type="password" placeholder="sk-..." />
+            <label>مدل</label>
+            <input id="setOpenaiModel" class="input" placeholder="gpt-4o-mini" />
+            <div class="status-box" id="statusGpt">آماده تست — کلید واقعی را وارد کنید.</div>
+          </div>
+
+          <!-- Summary engine priority -->
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">⚙️ اولویت خلاصه‌سازی</span>
+            </div>
+            <label>موتور خلاصه‌سازی</label>
+            <select id="setSummaryMode" class="input">
+              <option value="auto">خودکار: Ollama → GPT → خلاصه محلی</option>
+              <option value="ollama">Ollama</option>
+              <option value="openai">GPT / OpenAI</option>
+              <option value="local">فقط خلاصه محلی (بدون اینترنت)</option>
+            </select>
+          </div>
+
+          <div class="row wrap">
             <button class="btn primary" id="btnSaveSettings">ذخیره تنظیمات</button>
+            <button class="btn" id="btnSaveAndTest">ذخیره و تست هر سه</button>
             <button class="btn danger" id="btnReset">پاک کردن همه داده‌ها</button>
           </div>
         </div>
@@ -408,6 +451,26 @@ function toast(msg){
   toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 3500);
 }
 
+/* ضد توهم و تکرار Whisper */
+function collapseRepetitions(text){
+  if(!text) return text;
+  let out = String(text);
+  // تکرار عبارت ۱ تا ۳ کلمه‌ای پشت سر هم با ویرگول/فاصله
+  out = out.replace(/(\b[\p{L}\p{N}]+(?:\s+[\p{L}\p{N}]+){0,2}\b)(?:[\s,،.؛;]+?\1){2,}/gu, '$1');
+  // تکرار تک‌کلمه‌ای زیاد مثل "سال، سال، سال"
+  out = out.replace(/([\p{L}\p{N}]+)(?:[\s,،.]+?\1){2,}/gu, '$1');
+  return out.replace(/[ \t]+/g, ' ').trim();
+}
+
+function isMeaningfulText(text){
+  const t = normalizeText(text).replace(/[^\p{L}\p{N}\s]/gu, ' ').trim();
+  if(t.length < 2) return false;
+  const words = t.split(/\s+/);
+  const uniq = new Set(words);
+  if(words.length >= 8 && uniq.size <= 2) return false;
+  return true;
+}
+
 /* IndexedDB */
 let dbPromise = null;
 function db(){
@@ -452,10 +515,13 @@ async function idbDel(k){
 /* State */
 const DEFAULT_SETTINGS = {
   lang: 'fa-IR',
-  whisperModel: 'Xenova/whisper-tiny',
+  transcribeMode: 'browser',
+  whisperModel: 'Xenova/whisper-base',
   transcribeUrl: '',
+  summaryMode: 'auto',
   ollamaUrl: '',
   ollamaModel: 'qwen2.5:7b',
+  openaiBaseUrl: 'https://api.openai.com/v1',
   openaiKey: '',
   openaiModel: 'gpt-4o-mini'
 };
@@ -583,7 +649,7 @@ async function startRecording(){
       };
       r.onerror = function(e){
         rec.srError = e.error || 'speech-recognition-error';
-        $('#recInterim').textContent = 'تشخیص گفتار مرورگر در دسترس نیست (' + rec.srError + ')؛ پس از توقف، Whisper در مرورگر اجرا می‌شود.';
+        $('#recInterim').textContent = 'تشخیص گفتار مرورگر در دسترس نیست (' + rec.srError + ')؛ پس از توقف، Whisper اجرا می‌شود.';
       };
       r.onend = function(){
         if(rec.active){ try { r.start(); } catch(e){} }
@@ -626,7 +692,6 @@ async function stopRecording(){
     rec.stream.getTracks().forEach(function(t){ t.stop(); });
   }
 
-  // اگر متن interim باقی مانده بود، به عنوان آخرین سگمنت نگه دار
   if(rec.interimText && rec.interimText.trim()){
     const end = Date.now() - rec.startTs;
     rec.segments.push({
@@ -643,7 +708,7 @@ async function stopRecording(){
   const note = createNote({
     title: 'ضبط ' + fmtDate(Date.now()) + ' ' + fmtTime(Date.now()),
     type: 'note',
-    transcript: rec.segments.map(function(s){ return s.text; }).join(' ').trim(),
+    transcript: collapseRepetitions(rec.segments.map(function(s){ return s.text; }).join(' ').trim()),
     segments: rec.segments.slice(),
     sourceName: 'recording.' + (mime.indexOf('mp4') !== -1 ? 'm4a' : 'webm')
   });
@@ -657,10 +722,9 @@ async function stopRecording(){
   renderList();
   selectNote(note.id);
 
-  // اگر متن از موتور مرورگر نیامد، خودکار Whisper مرورگر را اجرا کن
-  if(!note.transcript){
-    toast('متن مرورگر تولید نشد؛ در حال اجرای Whisper در مرورگر…');
-    transcribeLocalWhisper(note, blob);
+  if(!note.transcript || !isMeaningfulText(note.transcript)){
+    toast('در حال رونویسی با Whisper…');
+    transcribeNote(note, blob);
   } else {
     toast('یادداشت ذخیره شد');
   }
@@ -688,18 +752,25 @@ async function handleFiles(files){
 }
 
 async function transcribeNote(note, blob){
-  if(state.settings.transcribeUrl){
-    await transcribeViaApi(note, blob);
-  } else {
-    await transcribeLocalWhisper(note, blob);
+  const mode = state.settings.transcribeMode || 'browser';
+  if(mode === 'server' || (mode === 'auto' && state.settings.transcribeUrl)){
+    const ok = await transcribeViaApi(note, blob);
+    if(ok) return;
+    toast('سرور Whisper جواب نداد؛ مدل مرورگر اجرا می‌شود');
   }
+  await transcribeLocalWhisper(note, blob);
 }
 
 /* Whisper API server */
 async function transcribeViaApi(note, file){
+  if(!state.settings.transcribeUrl) return false;
   note.status = 'transcribing';
   saveNotes(); renderList();
-  if(state.currentId === note.id) $('#noteStatus').textContent = statusLabel(note.status);
+  if(state.currentId === note.id){
+    $('#noteStatus').textContent = statusLabel(note.status);
+    const st = $('#transcribeStatus');
+    if(st) st.textContent = 'ارسال به سرور Whisper…';
+  }
 
   try {
     const fd = new FormData();
@@ -726,23 +797,26 @@ async function transcribeViaApi(note, file){
       segs = [{ start: 0, end: 0, text: normalizeText(j.text || j.transcript) }];
     }
 
+    const cleaned = collapseRepetitions(segs.map(function(s){ return s.text; }).join(' '));
+    if(!isMeaningfulText(cleaned)) throw new Error('خروجی نامعتبر');
+
     note.segments = segs;
-    note.transcript = segs.map(function(s){ return s.text; }).join(' ');
+    note.transcript = cleaned;
     note.status = 'ready';
     delete note.error;
+    note.updatedAt = new Date().toISOString();
+    saveNotes();
+    renderList();
+    if(state.currentId === note.id) selectNote(note.id);
+    return true;
   } catch(e){
-    note.status = 'error';
+    console.warn('API transcribe failed:', e);
     note.error = String(e && e.message ? e.message : e);
-    toast('خطا در سرور Whisper: ' + note.error);
+    return false;
   }
-
-  note.updatedAt = new Date().toISOString();
-  saveNotes();
-  renderList();
-  if(state.currentId === note.id) selectNote(note.id);
 }
 
-/* ===== Whisper در مرورگر با Transformers.js ===== */
+/* ===== Whisper در مرورگر ===== */
 let transformersLoading = null;
 async function loadTransformers(){
   if(window.__transformers) return window.__transformers;
@@ -786,31 +860,18 @@ async function blobToMono16k(blob){
     try { ctx.close(); } catch(_){}
     throw new Error('دیکد کردن فرمت صدا در مرورگر ممکن نشد');
   }
+  try { ctx.close(); } catch(_){}
 
-  const channels = audioBuf.numberOfChannels;
-  const len = audioBuf.length;
-  const mixed = new Float32Array(len);
-  for(let c = 0; c < channels; c++){
-    const data = audioBuf.getChannelData(c);
-    for(let i = 0; i < len; i++) mixed[i] += data[i] / channels;
-  }
-  try { ctx.close(); } catch(e){}
-
-  const sr = audioBuf.sampleRate;
-  if(sr === 16000) return mixed;
-
-  const ratio = sr / 16000;
-  const newLen = Math.max(1, Math.round(len / ratio));
-  const out = new Float32Array(newLen);
-  for(let i = 0; i < newLen; i++){
-    const pos = i * ratio;
-    const idx = Math.floor(pos);
-    const frac = pos - idx;
-    const s0 = mixed[idx] || 0;
-    const s1 = mixed[Math.min(idx + 1, len - 1)] || 0;
-    out[i] = s0 + (s1 - s0) * frac;
-  }
-  return out;
+  const targetSR = 16000;
+  const duration = Math.max(0.1, audioBuf.duration);
+  const OfflineAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const offline = new OfflineAC(1, Math.ceil(duration * targetSR), targetSR);
+  const src = offline.createBufferSource();
+  src.buffer = audioBuf;
+  src.connect(offline.destination);
+  src.start(0);
+  const rendered = await offline.startRendering();
+  return rendered.getChannelData(0);
 }
 
 async function transcribeLocalWhisper(note, blob){
@@ -824,7 +885,7 @@ async function transcribeLocalWhisper(note, blob){
     const audio = await blobToMono16k(blob);
 
     if(state.currentId === note.id && st) st.textContent = 'بارگذاری/کش مدل Whisper…';
-    const modelId = state.settings.whisperModel || 'Xenova/whisper-tiny';
+    const modelId = state.settings.whisperModel || 'Xenova/whisper-base';
     const pipe = await getWhisperPipeline(modelId);
 
     if(state.currentId === note.id && st) st.textContent = 'در حال رونویسی…';
@@ -835,7 +896,11 @@ async function transcribeLocalWhisper(note, blob){
       task: 'transcribe',
       return_timestamps: true,
       chunk_length_s: 30,
-      stride_length_s: 5
+      stride_length_s: 5,
+      no_repeat_ngram_size: 3,
+      repetition_penalty: 1.25,
+      condition_on_previous_text: false,
+      temperature: 0
     });
 
     let segs = [];
@@ -850,16 +915,27 @@ async function transcribeLocalWhisper(note, blob){
       }).filter(function(s){ return s.text; });
     }
 
-    const fullText = normalizeText((output && output.text ? output.text : '').trim());
-    if(!segs.length && fullText){
+    let fullText = collapseRepetitions(normalizeText((output && output.text ? output.text : '').trim()));
+    segs = segs.map(function(s){
+      return Object.assign({}, s, {text: collapseRepetitions(s.text)});
+    }).filter(function(s){ return s.text; });
+
+    if(!fullText && segs.length){
+      fullText = collapseRepetitions(segs.map(function(s){ return s.text; }).join(' '));
+    }
+
+    if(!isMeaningfulText(fullText)){
+      throw new Error('متن قابل‌اعتمادی تشخیص داده نشد (مدل base/small را امتحان کنید)');
+    }
+
+    if(!segs.length){
       segs = [{ start: 0, end: 0, text: fullText }];
     }
 
     note.segments = segs;
-    note.transcript = fullText || segs.map(function(s){ return s.text; }).join(' ');
-    note.status = note.transcript ? 'ready' : 'error';
-    if(!note.transcript) note.error = 'متنی تشخیص داده نشد';
-    else delete note.error;
+    note.transcript = fullText;
+    note.status = 'ready';
+    delete note.error;
   } catch(e){
     console.warn('local whisper failed:', e);
     note.status = 'error';
@@ -1144,44 +1220,59 @@ const PROMPTS = {
   meeting: 'متن جلسه زیر را به صورت فهرست نکات کلیدی، تصمیم‌ها و اقدامات به فارسی خلاصه کن:\n\n',
   actions: 'از متن زیر فقط اقدامات، تصمیم‌ها و مسئولیت‌ها را به صورت فهرست فارسی استخراج کن:\n\n'
 };
-async function llmSummarize(text, tpl){
+
+async function llmOllama(text, tpl){
   const s = state.settings;
+  if(!s.ollamaUrl) return null;
   const prompt = (PROMPTS[tpl] || PROMPTS.short) + text.slice(0, 12000);
-  if(s.ollamaUrl){
-    try {
-      const r = await fetch(s.ollamaUrl.replace(/\/+$/, '') + '/api/generate', {
-        method: 'POST',
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({model: s.ollamaModel || 'qwen2.5:7b', prompt: prompt, stream: false})
-      });
-      if(r.ok){
-        const j = await r.json();
-        if(j.response && j.response.trim()) return j.response.trim();
-      }
-    } catch(e){ console.warn('ollama failed', e); }
-  }
-  if(s.openaiKey){
-    try {
-      const r = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type':'application/json',
-          'Authorization':'Bearer ' + s.openaiKey
-        },
-        body: JSON.stringify({
-          model: s.openaiModel || 'gpt-4o-mini',
-          messages: [{role:'user', content: prompt}]
-        })
-      });
-      if(r.ok){
-        const j = await r.json();
-        const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-        if(c) return c.trim();
-      }
-    } catch(e){ console.warn('openai failed', e); }
+  try {
+    const r = await fetch(s.ollamaUrl.replace(/\/+$/, '') + '/api/generate', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: s.ollamaModel || 'qwen2.5:7b',
+        prompt: prompt,
+        stream: false,
+        options: { temperature: 0.3 }
+      })
+    });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if(j.response && j.response.trim()) return j.response.trim();
+  } catch(e){
+    console.warn('ollama failed:', e);
   }
   return null;
 }
+
+async function llmOpenAI(text, tpl){
+  const s = state.settings;
+  if(!s.openaiKey || s.openaiKey.includes('...')) return null;
+  const prompt = (PROMPTS[tpl] || PROMPTS.short) + text.slice(0, 12000);
+  const base = (s.openaiBaseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  try {
+    const r = await fetch(base + '/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + s.openaiKey
+      },
+      body: JSON.stringify({
+        model: s.openaiModel || 'gpt-4o-mini',
+        messages: [{role:'user', content: prompt}],
+        temperature: 0.3
+      })
+    });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if(c && c.trim()) return c.trim();
+  } catch(e){
+    console.warn('openai failed:', e);
+  }
+  return null;
+}
+
 async function doSummarize(){
   const n = current();
   if(!n) return;
@@ -1193,9 +1284,22 @@ async function doSummarize(){
   btn.disabled = true;
   btn.textContent = 'در حال تولید…';
 
+  const mode = state.settings.summaryMode || 'auto';
   let out = null;
-  try { out = await llmSummarize(n.transcript, tpl); } catch(e){ console.warn(e); }
-  if(!out) out = localSummarize(n.transcript, tpl);
+  let used = '';
+
+  if(mode === 'ollama' || mode === 'auto'){
+    out = await llmOllama(n.transcript, tpl);
+    if(out) used = 'Ollama';
+  }
+  if(!out && (mode === 'openai' || mode === 'auto')){
+    out = await llmOpenAI(n.transcript, tpl);
+    if(out) used = 'GPT';
+  }
+  if(!out){
+    out = localSummarize(n.transcript, tpl);
+    used = 'خلاصه محلی';
+  }
   if(!out) out = 'خلاصه‌ای تولید نشد.';
 
   n.summary = out;
@@ -1207,7 +1311,7 @@ async function doSummarize(){
   btn.disabled = false;
   btn.textContent = old;
   renderList();
-  toast('خلاصه تولید شد');
+  toast('خلاصه با ' + used + ' تولید شد');
 }
 
 /* Export */
@@ -1329,25 +1433,98 @@ async function resetAll(){
 /* Settings UI */
 function fillSettings(){
   const s = state.settings;
-  $('#setLang').value = s.lang || 'fa-IR';
-  $('#setWhisperModel').value = s.whisperModel || 'Xenova/whisper-tiny';
+  $('#setTranscribeMode').value = s.transcribeMode || 'browser';
+  $('#setWhisperModel').value = s.whisperModel || 'Xenova/whisper-base';
   $('#setTranscribe').value = s.transcribeUrl || '';
+  $('#setSummaryMode').value = s.summaryMode || 'auto';
   $('#setOllama').value = s.ollamaUrl || '';
   $('#setOllamaModel').value = s.ollamaModel || '';
+  $('#setOpenaiBase').value = s.openaiBaseUrl || 'https://api.openai.com/v1';
   $('#setOpenaiKey').value = s.openaiKey || '';
   $('#setOpenaiModel').value = s.openaiModel || '';
 }
 function applySettingsFromForm(){
   const s = state.settings;
-  s.lang = $('#setLang').value;
+  s.transcribeMode = $('#setTranscribeMode').value;
   s.whisperModel = $('#setWhisperModel').value;
   s.transcribeUrl = $('#setTranscribe').value.trim();
+  s.summaryMode = $('#setSummaryMode').value;
   s.ollamaUrl = $('#setOllama').value.trim();
   s.ollamaModel = $('#setOllamaModel').value.trim() || 'qwen2.5:7b';
+  s.openaiBaseUrl = $('#setOpenaiBase').value.trim() || 'https://api.openai.com/v1';
   s.openaiKey = $('#setOpenaiKey').value.trim();
   s.openaiModel = $('#setOpenaiModel').value.trim() || 'gpt-4o-mini';
   saveSettings();
   toast('تنظیمات ذخیره شد');
+}
+
+/* Connection tests */
+async function testWhisper(){
+  const st = $('#statusWhisper');
+  const modelId = $('#setWhisperModel').value;
+  st.textContent = 'در حال بارگذاری مدل ' + modelId.split('/').pop() + ' (بار اول دانلود می‌شود)…';
+  try {
+    await getWhisperPipeline(modelId);
+    st.textContent = '✅ مدل ' + modelId.split('/').pop() + ' با موفقیت بارگذاری و آماده شد.';
+  } catch(e){
+    st.textContent = '❌ خطا: ' + (e && e.message ? e.message : e);
+  }
+}
+
+async function testOllama(){
+  const st = $('#statusOllama');
+  const url = ($('#setOllama').value || '').trim().replace(/\/+$/, '');
+  const model = ($('#setOllamaModel').value || 'qwen2.5:7b').trim();
+  if(!url){ st.textContent = '❌ آدرس Ollama را وارد کنید.'; return; }
+  st.textContent = 'در حال تست ' + url + ' …';
+  try {
+    const r = await fetch(url + '/api/generate', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({model: model, prompt:'سلام', stream:false, options:{num_predict:5}})
+    });
+    if(!r.ok){
+      const txt = await r.text();
+      throw new Error('HTTP ' + r.status + ' ' + txt.slice(0, 100));
+    }
+    const j = await r.json();
+    st.textContent = '✅ Ollama متصل شد. پاسخ: ' + ((j.response || '').trim().slice(0, 60) || 'OK');
+  } catch(e){
+    st.textContent = '❌ خطا: ' + (e && e.message ? e.message : e) +
+      ' — دلایل رایج: خاموش بودن Ollama، تنظیم نبودن OLLAMA_ORIGINS="*"، استفاده از localhost روی گوشی به‌جای IP کامپیوتر، یا مسدود شدن HTTP توسط صفحه HTTPS (Mixed Content).';
+  }
+}
+
+async function testGpt(){
+  const st = $('#statusGpt');
+  const base = ($('#setOpenaiBase').value || 'https://api.openai.com/v1').trim().replace(/\/+$/, '');
+  const key = ($('#setOpenaiKey').value || '').trim();
+  const model = ($('#setOpenaiModel').value || 'gpt-4o-mini').trim();
+  if(!key || key.includes('...')){ st.textContent = '❌ کلید API واقعی را وارد کنید (نه ...-sk).'; return; }
+  st.textContent = 'در حال تست ' + base + ' …';
+  try {
+    const r = await fetch(base + '/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + key
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [{role:'user', content:'بگو: سلام'}],
+        max_tokens: 10
+      })
+    });
+    if(!r.ok){
+      const txt = await r.text();
+      throw new Error('HTTP ' + r.status + ' ' + txt.slice(0, 120));
+    }
+    const j = await r.json();
+    const txt = j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : 'OK';
+    st.textContent = '✅ GPT متصل شد. پاسخ: ' + String(txt || '').trim().slice(0, 60);
+  } catch(e){
+    st.textContent = '❌ خطا: ' + (e && e.message ? e.message : e);
+  }
 }
 
 const persist = debounce(function(){
@@ -1433,6 +1610,13 @@ function bindAll(){
   };
 
   $('#btnSaveSettings').onclick = applySettingsFromForm;
+  $('#btnSaveAndTest').onclick = async function(){
+    applySettingsFromForm();
+    await Promise.allSettled([testWhisper(), testOllama(), testGpt()]);
+  };
+  $('#btnTestWhisper').onclick = testWhisper;
+  $('#btnTestOllama').onclick = testOllama;
+  $('#btnTestGpt').onclick = testGpt;
   $('#btnReset').onclick = resetAll;
 
   ['dragover','drop'].forEach(function(ev){
